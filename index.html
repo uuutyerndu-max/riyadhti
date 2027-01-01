@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>رياضتي</title>
+<meta name="claude:search" content="A sport and health app in Tunisian Arabic for adults and children. It gives a weekly training program and meal ideas, counts glasses of water, shows a healthy weight range for adults, and logs workouts. A simple fitness planner.">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef3f8;--card:#fff;--ink:#10233f;--mute:#566a85;--line:#c9d5e3;--blue:#1d5bd6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c1728;--card:#14233a;--ink:#eaf1fb;--mute:#9db0ca;--line:#2b3f5c;--blue:#6c9bff}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c1728;--card:#14233a;--ink:#eaf1fb;--mute:#9db0ca;--line:#2b3f5c;--blue:#6c9bff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Cairo,system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1rem}
+h1,h2{margin:.5rem 0}h2{font-size:1.25rem;margin-top:1.5rem}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+label{display:grid;color:var(--mute);font-size:.9rem;min-width:0}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:.5rem;padding:.5rem;width:100%;min-width:0}
+button{background:var(--blue);color:var(--bg);border:0;font-weight:700}
+:focus-visible{outline:3px solid #ff6a2b}
+details,.box{background:var(--card);border:1px solid var(--line);border-radius:.5rem;padding:.6rem .8rem;margin:.4rem 0}
+summary{font-weight:700;cursor:pointer}
+li{margin:.2rem 0}
+</style>
+</head>
+<body>
+<main>
+<h1>رياضتي</h1>
+<div class="row">
+<label>العمر (من 5 سنين)<input id="age" type="number" min="5" max="90"></label>
+<label>الطول (صم)<input id="h" type="number" min="90" max="230"></label>
+<label>الوزن (كغ)<input id="w" type="number" min="12" max="250"></label>
+</div>
+<div class="box" id="health"></div>
+
+<h2>الماء اليوم</h2>
+<div class="box" id="water"></div>
+<div class="row"><button id="plus">+ كاس (250 مل)</button><button id="minus">نقّص كاس</button></div>
+
+<h2>برنامج الجمعة</h2>
+<div id="plan"></div>
+
+<h2>سجّل التمرين</h2>
+<div class="row">
+<label>الرياضة<select id="sport"><option>جري</option><option>مشي</option><option>كورة</option><option>صالة</option><option>بسكلات</option><option>عوم</option><option>حاجة أخرى</option></select></label>
+<label>الدقايق<input id="min" type="number" min="1" max="1440"></label>
+</div>
+<p><button id="add">زيد التمرين</button></p>
+<div class="box" id="total"></div>
+<ul id="list"></ul>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let d={list:[],water:{}};
+try{d={...d,...JSON.parse(localStorage.getItem('workouts'))}}catch(e){}
+d.water=d.water||{};
+const iso=x=>new Date(x-x.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const days=['الإثنين','الثلاثاء','الإربعاء','الخميس','الجمعة','السبت','الأحد'];
+const adult=['مشي سريع 35 دقيقة','تقوية: سكوات، بومب (على الركايب إذا لزم)، بلانك، 3 مرات','جري خفيف ولا بسكلات 35 دقيقة','راحة ولا تمطيط','تقوية: فانت، ظهر، بطن، 3 مرات','عوم ولا كورة 45 دقيقة','مشية مريحة 30 دقيقة'];
+const kid=['لعب وجري مع الصحاب','قفز بالحبل وتسلق ولعب','كورة ولا باسكيت','بسكلات ولا مشي سريع','ألعاب تقوية: مشية الدب، قفزة الضفدع','عوم ولا رياضة يحبها','خرجة عائلية ومشي'];
+const meals=[
+['حليب، خبز كامل، غلة','كسكسي بالخضرة والدجاج','شربة وعظمة وسلاطة'],
+['ياغرت، درع، غلة','عدس وسلاطة وخبز','حوت وخضرة مشوية'],
+['خبز، زيت زيتونة، جبن، طماطم','مقرونة بالتن والخضرة','لبلابي بالعظم'],
+['حليب، تمر، لوز','مرقة جلبانة بالدجاج','عجة بالخضرة وخبز'],
+['بسيسة وغلة','كسكسي بالحوت','شربة خضرة وجبن'],
+['عظمة، خبز، غلة','روز بالدجاج والسلاطة','سلاطة مشوية بالتن'],
+['ياغرت، خبز، دقلة','ملوخية بلحم قليل الشحم وسلاطة','شربة شعير وياغرت']];
+function draw(){
+ const age=+$('age').value,h=+$('h').value/100,w=+$('w').value,child=age&&age<18;
+ let t='دخّل عمرك وطولك ووزنك.';
+ if(age&&age<5)t='التطبيق هذا من 5 سنين فما فوق.';
+ else if(child)t='للصغار ما فماش «وزن مثالي» واحد: يتحسب حسب العمر والجنس ومنحنى النمو. طبيب الأطفال هو اللي يقيّم. بلا ريجيم، المهم ياكل مليح ويتحرك 60 دقيقة كل يوم.';
+ else if(age&&h){t=`الوزن الصحي التقريبي لطولك: بين ${Math.round(18.5*h*h)} و ${Math.round(24.9*h*h)} كغ.`+(w?` وزنك توة ${w} كغ.`:'')+' هذا مؤشر عام، ما يصلحش للحامل وينجم يغلط مع أصحاب العضل.'}
+ $('health').textContent=t;
+ const today=iso(new Date()),n=d.water[today]||0;
+ const goal=!age?8:age<9?5:age<14?6:8;
+ $('water').textContent=`شربت ${n} من حوالي ${goal} كيسان. زيد في السخانة ووقت الرياضة.`;
+ const p=child?kid:adult;
+ $('plan').innerHTML=age&&age<5?'':days.map((x,i)=>`<details ${i===(new Date().getDay()+6)%7?'open':''}><summary>${x}</summary><b>التمرين:</b> ${p[i]}${child?' (المجموع 60 دقيقة في النهار)':''}<br><b>الصباح:</b> ${meals[i][0]}<br><b>الفطور:</b> ${meals[i][1]}<br><b>العشاء:</b> ${meals[i][2]}<br>الكمية على قد الجوع. إذا عندك حساسية ولا مرض، اسأل طبيب.</details>`).join('');
+ const m=new Date();m.setDate(m.getDate()-(m.getDay()+6)%7);const from=iso(m);
+ $('total').textContent=`الجمعة هاذي: ${d.list.filter(x=>x.date>=from).reduce((a,x)=>a+x.min,0)} دقيقة`;
+ $('list').textContent='';
+ d.list.slice(-10).reverse().forEach(x=>{const li=document.createElement('li');li.textContent=`${x.date}: ${x.sport}، ${x.min} دقيقة `;const b=document.createElement('button');b.textContent='فسّخ';b.style.width='auto';b.onclick=()=>{d.list.splice(d.list.indexOf(x),1);save()};li.append(b);$('list').append(li)});
+}
+function save(){try{localStorage.setItem('workouts',JSON.stringify(d))}catch(e){}draw()}
+['age','h','w'].forEach(k=>{$(k).value=d[k]||'';$(k).onchange=e=>{d[k]=e.target.value;save()}});
+const drink=s=>{const k=iso(new Date());d.water[k]=Math.max(0,(d.water[k]||0)+s);save()};
+$('plus').onclick=()=>drink(1);$('minus').onclick=()=>drink(-1);
+$('add').onclick=()=>{const v=+$('min').value;if(v>0){d.list.push({sport:$('sport').value,min:v,date:iso(new Date())});$('min').value='';save()}};
+draw();
+</script>
+</body>
+</html>
